@@ -1,0 +1,1 @@
+var t="sleep-scoring-tour-seen-v1",r=!1;function e(){if(r)return!0;try{return"1"===localStorage.getItem(t)}catch{return!1}}function o(){r=!0;try{localStorage.setItem(t,"1")}catch{}}function a(e=[t]){r=!1;for(const t of e)try{localStorage.removeItem(t)}catch{}}export{a as i,e as n,o as r,t};

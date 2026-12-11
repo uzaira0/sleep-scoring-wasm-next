@@ -1,0 +1,1 @@
+import{a as n}from"./generated-constants-DXNqMRe3.js";var t=n.PRESCHOOL_FREE_LIVING_RF_3_5;function r(n){const r=n.algorithmResults[t];return null!=r&&new Uint8Array(r).length>0}function e(n){const r=n.algorithmResults[t];if(!r)return null;const e=new Uint8Array(r);return e.length>0?e:null}export{r as n,e as r,t};

@@ -1,0 +1,1 @@
+function n(n,r,t){return null!=n[t]&&n.covers(r)}function r(r,t,u){return r.find(r=>n(r,t,u))}export{r as n,n as t};
