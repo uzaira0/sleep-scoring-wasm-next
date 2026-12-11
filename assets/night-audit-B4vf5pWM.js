@@ -1,0 +1,1 @@
+import{a as n}from"./audit-log-CBrqXI7E.js";function i(i,r,t,a){return null===a?null:{...a,binding:a?.binding??n.captureWorkspaceBinding(i,r,t)}}export{i as t};

@@ -266,7 +266,7 @@
     var blob = new Blob(jsonParts(data, 5, []), { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "sleep-scoring-idb-recovery-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    a.download = "actoglance-idb-recovery-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -350,7 +350,7 @@
   async function importDump() {
     if (!importPayload) return;
     if (importPayload.kind !== "sleep-scoring-indexeddb-recovery") {
-      throw new Error("This is not a Sleep Scoring recovery JSON file.");
+      throw new Error("This is not an ActoGlance recovery JSON file.");
     }
     if (!Array.isArray(importPayload.databases)) throw new Error("Invalid recovery database list.");
     var decodedDatabases = importPayload.databases.map(validateDatabaseDump);

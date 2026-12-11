@@ -8,7 +8,7 @@
     <script>if (window.top !== window.self) { document.documentElement.style.setProperty("display", "none", "important"); window.stop(); }</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Offline-first actigraphy sleep scoring. Files, markers, and reports are processed and stored entirely on this device — nothing is uploaded." />
-    <title>Sleep Scoring</title>
+    <title>ActoGlance</title>
     <!-- Base-absolute (/sleep-scoring-wasm-next/) so these head <link>s resolve correctly at ANY
          route depth. On the GitHub Pages absolute-base build /sleep-scoring-wasm-next/ =
          /sleep-scoring-wasm/, so a deep-route reload (e.g. /settings/data, where
@@ -36,9 +36,9 @@
     <script src="/sleep-scoring-wasm-next/theme-init.js" integrity="sha384-pGYqDwgJCuTKP326LihYwtyILjyMh7/dyr8C6sORJPnS5tWF9wLlsme196zbSTpk" crossorigin="anonymous"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="SleepScore" />
+    <meta name="apple-mobile-web-app-title" content="ActoGlance" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="application-name" content="Sleep Scoring" />
+    <meta name="application-name" content="ActoGlance" />
     <meta name="format-detection" content="telephone=no" />
     <!-- Fonts are self-hosted from the vendored Equal token sheet
          (src/vendor/eqds/tokens/src/tokens.css + fonts/*.woff2) so the WASM
@@ -48,7 +48,7 @@
          the same hashed assets the stylesheet resolves to. -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/sleep-scoring-wasm-next/assets/atkinson-hyperlegible-latin-400-normal-BrHNak5F.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/sleep-scoring-wasm-next/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2" />
-    <script type="module" crossorigin src="/sleep-scoring-wasm-next/assets/index-Dq5HT9jN.js" integrity="sha384-lewwLer4CKGxi9wnP/wTZ4Ltk+k07Xkz6Swf9fACycRNZRQv+boORf9AtMgOEUGh"></script>
+    <script type="module" crossorigin src="/sleep-scoring-wasm-next/assets/index-Dl_6C7Da.js" integrity="sha384-VIF8dF7uTC47LnoJmRfv3+nalUPqBJr998nbJD7eu7qM9Ttu92K2QCz2upnI2td/"></script>
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/rolldown-runtime-Bb4YlvBr.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/preload-helper-BEQiRPdt.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/vendor-DLn47bk7.js">
@@ -63,85 +63,90 @@
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/config-BqPVFVQP.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-db-nfYWGVVS.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/audit-events-CQQNMMj_.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/diagnostic-log-CR4nLxcb.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/diagnostic-log-A3Cy164Z.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/generated-constants-DXNqMRe3.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/algorithm-output-cube-0P55zcIP.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/sleep-period-detection-Cz_S6BCK.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-paradigm-GvSrT121.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-paradigm-DeyOq0UM.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/abort-apvpKbT7.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/project-revision-DhLW3WTO.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/comlink-AqNAVBtA.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workers-f5rzqvBb.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/ggir-night-rules-CdOzsqVC.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-settings-DgeHipbb.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/placement-invalidation-Ya_BXOzr.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workers-BcnJqw3b.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/ggir-night-rules-DrAcpb8a.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-settings-B2IJ7-6r.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/placement-invalidation-BWCJc3UE.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/content-hash-B8Y2VM-e.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/audit-hash-DiV9HkWU.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/background-jobs-CzcQpMft.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/background-jobs-Wq5wZzFM.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/store-lifecycle-DQ2Ksb90.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/updater-iRDsA_QE.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/fetch-with-deadline-Ce-kayqv.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-api-B1YNUR4r.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/wal-BDmf57pJ.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/audit-log-C7WUozyC.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/markers-O3LmCgtJ.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-store-DT-hRV83.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-api-Q7Lf0fv6.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/wal-DrR652Op.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/audit-log-CBrqXI7E.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/markers-Dmqa2BQ1.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-store-D59Kei_-.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/placement-request-CziuLY3C.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/per-source-defaults-DFphp9tt.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/activity-plot-render-scene-BBuW-DwL.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/night-session-registry-CsM-cVgp.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/theme-provider-CQSw8ufk.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/scoped-settings-DCzjB9J1.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/per-source-defaults-CEzbBk5w.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/activity-plot-render-scene-W7VE47Zr.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/night-session-registry-6H_HdVpA.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/theme-provider-BSH1emL0.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/scoped-settings-DWsCosXY.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/valid-day-criteria-DF-Th_MK.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/valid-day-criteria-config-Tz6m2POT.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/study-ggir-config-itxQOpMt.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/day-algorithm-output-CVh-FCil.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/physical-activity-methods-D2fxeVqo.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/time-semantics-Bp-xIeRS.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/physical-activity-methods-9Xy1wmxG.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/time-semantics-DGd-FAGt.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/csv-column-mapping-CdvqnLFT.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/diary-local-import-contract-DVVVfe7I.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/diary-timezone-C8owU97q.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/pre-migration-backup-mmD86_04.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/db-DjlhUC4O.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/cutpoint-edit-CHU66Ms3.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/pre-migration-backup-CILHr3t3.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/db-waQOOhV5.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/cutpoint-edit-DCpc6DDC.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/preset-families-BqTehuRA.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/physical-activity-cutpoint-presets-CB-B4kbC.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/physical-activity-cutpoint-presets-D3XFaXgj.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/rest-intervals-COsEqvI-.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/local-processing-options-DESp1CoQ.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/store-B2MlRQvo.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/store-DN42CZFQ.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/utils-DvZlQlK3.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/button-DBIje-Rn.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/auth-api-5SLa7DFj.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/capabilities-store-Ca3Kznmn.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-switch-DLmG3R6w.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/reload-safety-DBc9L3qO.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/sync-store-DZvjmWAz.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/diary-query-keys-B02lfJOg.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/night-audit-TLryebpM.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/night-session-D_bVvXX-.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/auth-api-BjkOeFB9.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/capabilities-store-e2lUbqGy.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/workspace-switch-BHDcPgb3.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/reload-safety-Rp9Hf3f4.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/sync-store-B5PbCxMl.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/diary-query-keys-Chjkf0e1.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/night-audit-B4vf5pWM.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/night-session-Meb-qhNW.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/login-shell-RDrEz38w.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/api-errors-CjjXSVwz.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/client-DBzY9sr7.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/client-C_AzvRiQ.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/loading-panel-zQPa4Rfh.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/local-nonwear-unified-CtytUtOZ.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/local-nonwear-unified-DMwJzn51.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/ggir-night-inputs-tyUwwaOL.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/column-headers-D_N--AHf.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/epoch-utils-Dszam0z8.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/placement-Dbw6M91e.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/sensor-location-manager-BW-CAbYL.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/epoch-utils-B3ffRHk7.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/placement-CuPT1lBl.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/sensor-location-manager-BU8Nx9Nf.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/zod-BJeDWFLP.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/schemas-1ZdoJ1zy.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/covering-analysis-jjVVeaPJ.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/local-data-source-sync-Dfq6hfU1.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/source-X4OY3-Ca.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/lazy-data-SLQKMouF.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-services-D_EikkoO.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-source-DgTkZE0P.js">
-    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-source-context-CbL-933R.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/local-data-source-sync-CSnsDwiR.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/source-cUaaxUi2.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/lazy-data-CZjmvWDa.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-services-DaW4-yFE.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-source-aqoMu1CY.js">
+    <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-source-context-I7i0iXaz.js">
     <link rel="modulepreload" crossorigin href="/sleep-scoring-wasm-next/assets/data-settings-route-B3O5OGb8.js">
-    <link rel="stylesheet" crossorigin href="/sleep-scoring-wasm-next/assets/index-BUbcrmK_.css" integrity="sha384-OtO1MsojYXP075zjYPV7Yf4yyYJz8yWMUPmCO3evnU/NvxQ3yCNqpI1nxKmu04U7">
+    <link rel="stylesheet" crossorigin href="/sleep-scoring-wasm-next/assets/index-Dny-xOVv.css" integrity="sha384-7yVXvlYoshjAIyNC2zGyhdqUtVlejnN0k/MWS53qqxtqDNMybsZEiOMlLBuWdjDF">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="login-frame">
+        <header class="login-brand"><h1>ActoGlance</h1><p role="status">Opening your workspace…</p></header>
+      </main>
+    </div>
     <script src="/sleep-scoring-wasm-next/config.js" integrity="sha384-8Nv6KfFA8Ogc6dIeIw1ny72+jxjIs+8/s8DXk/U9ffJa0vi6TGWtRRNf46EEQqCy" crossorigin="anonymous"></script>
     <script src="/sleep-scoring-wasm-next/partial-import-sentinel.js" integrity="sha384-QrY9SxKAfb5ULqWXnf2tXLlbo6XPdVWKLJqVFM0E8e6/LaliBsf/kjduDfz2Fmu8" crossorigin="anonymous"></script>
   </body>

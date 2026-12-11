@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Sleep Scoring",
-  "short_name": "SleepScore",
+  "name": "ActoGlance",
+  "short_name": "ActoGlance",
   "description": "Offline-first actigraphy sleep scoring. Files, markers, and reports are processed and stored entirely on this device — nothing is uploaded.",
   "start_url": "./",
   "scope": "./",
