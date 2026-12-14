@@ -1,1 +1,0 @@
-import{n as r}from"./rolldown-runtime-Bb4YlvBr.js";import{En as o}from"./vendor-DLn47bk7.js";import{R as n,z as t}from"./ggir-night-rules-CdOzsqVC.js";var s=r(o(),1);function e(){return(0,s.useSyncExternalStore)(t,n,n)}export{e as t};

@@ -1,0 +1,1 @@
+function e(e,n,r){return null!=e[r]&&e.covers(n)}function n(n,r,t){return n.find(n=>e(n,r,t))}function r(n,r){return n.reduce(async(n,t,a)=>!!(await n||a>0&&r.signal?.aborted)||(e(t,r.file,"followSavedNights")&&await t.followSavedNights(r),!1),Promise.resolve(!1))}export{n,r,e as t};

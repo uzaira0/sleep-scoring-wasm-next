@@ -1,0 +1,1 @@
+import{h as r}from"./settings-registry-DutVAfY8.js";var t=r.valid_day_criteria;export{t};
