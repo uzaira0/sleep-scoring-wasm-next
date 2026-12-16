@@ -1,0 +1,1 @@
+import{t}from"./data-C3_gIMmi.js";export{t as actiwareData};

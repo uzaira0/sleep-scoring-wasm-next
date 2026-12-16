@@ -1,0 +1,1 @@
+import{N as s}from"./workspace-settings-B9f-lNDU.js";import{a,i as r,n as o,r as t,t as e}from"./workspace-files-DUcC_Tuq.js";export{t as getApplicableLocalFiles,a as workspaceApplicabilityTables};

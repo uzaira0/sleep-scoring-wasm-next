@@ -1,1 +1,0 @@
-import{_ as s,a,c as o,d as r,f as t,g as i,h as p,i as c,l as e,m as g,n as m,o as n,p as d,r as f,s as h,t as j,u as k,v as l,y as u}from"./scoped-scoring-settings-C-FSVX4l.js";export{n as autoScoreOptionsFromSettings,h as captureLocalScoringSettings,l as scoringSettingsForScope};
