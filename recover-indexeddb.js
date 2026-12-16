@@ -1,8 +1,12 @@
 (function () {
   "use strict";
 
+  var journal = window.rawRecovery;
+  var { registries, stores: receiptStores } = journal;
   var dumpCache = null;
   var importPayload = null;
+  var importing = false;
+  var selection = 0;
 
   var originEl = document.getElementById("origin");
   var logEl = document.getElementById("log");
@@ -26,16 +30,42 @@
     });
   }
 
+  function existingDatabase(name) {
+    var error = new Error(name + " already exists. Existing databases cannot be replaced. Restore into a new workspace on an empty origin.");
+    error.name = "ExistingDatabase";
+    return error;
+  }
+
   function openDb(name, version, onUpgrade) {
     return new Promise(function (resolve, reject) {
+      var absent = false;
+      var created = false;
+      var failure;
       var req = version ? indexedDB.open(name, version) : indexedDB.open(name);
       req.onupgradeneeded = function (event) {
-        if (onUpgrade) onUpgrade(req.result, event);
+        if (!onUpgrade) {
+          absent = event.oldVersion === 0;
+          req.transaction.abort(); // probing must never create an absent database
+          return;
+        }
+        try {
+          if (event.oldVersion !== 0) throw existingDatabase(name);
+          created = true;
+          onUpgrade(req.result);
+        } catch (err) { failure = err; req.transaction.abort(); }
       };
-      req.onsuccess = function () { resolve(req.result); };
-      req.onerror = function () { reject(req.error || new Error("IndexedDB open failed")); };
+      req.onsuccess = function () {
+        if (onUpgrade && !created) {
+          req.result.close();
+          reject(existingDatabase(name));
+        } else resolve(req.result);
+      };
+      req.onerror = function () {
+        if (absent && req.error.name === "AbortError") resolve(null);
+        else reject(failure || (req.error.name === "VersionError" ? existingDatabase(name) : req.error));
+      };
       req.onblocked = function () {
-        reject(new Error("Open blocked. Close other tabs using " + name + " and retry."));
+        log("Open blocked. Close other tabs using " + name + " to continue.");
       };
     });
   }
@@ -46,7 +76,7 @@
       req.onsuccess = function () { resolve(); };
       req.onerror = function () { reject(req.error || new Error("IndexedDB delete failed")); };
       req.onblocked = function () {
-        reject(new Error("Delete blocked. Close other tabs using " + name + " and retry."));
+        log("Delete blocked. Close other tabs using " + name + " to continue.");
       };
     });
   }
@@ -120,26 +150,14 @@
     return value;
   }
 
-  async function listCandidateDatabases() {
-    if (indexedDB.databases) {
-      var dbs = await indexedDB.databases();
-      return dbs
-        .filter(function (db) { return db.name && /^SleepScoring/.test(db.name); })
-        .map(function (db) { return { name: db.name, version: db.version || undefined }; });
-    }
-    return [
-      { name: "SleepScoringGlobal-wasm" },
-      { name: "SleepScoringGlobal" },
-      { name: "SleepScoringDB" },
-    ];
-  }
-
-  async function dumpDatabase(info) {
-    var db = await openDb(info.name);
+  async function dumpDatabase(name) {
+    var db = await openDb(name);
+    if (!db) return null;
+    var keys = Object.create(null);
     try {
       var storeNames = Array.prototype.slice.call(db.objectStoreNames);
       var schema = [];
-      var stores = {};
+      var stores = Object.create(null);
 
       if (storeNames.length > 0) {
         var schemaTx = db.transaction(storeNames, "readonly");
@@ -164,8 +182,13 @@
 
         var dataTx = db.transaction(storeNames, "readonly");
         await Promise.all(storeNames.map(async function (storeName) {
-          var rows = await request(dataTx.objectStore(storeName).getAll());
-          stores[storeName] = rows.map(encodeValue);
+          var store = dataTx.objectStore(storeName);
+          var rows = request(store.getAll());
+          if (store.keyPath === null) {
+            var ids = await request(store.getAllKeys());
+            keys[storeName] = ids.map(encodeValue);
+          }
+          stores[storeName] = (await rows).map(encodeValue);
         }));
         await txDone(dataTx);
       }
@@ -175,59 +198,86 @@
         version: db.version,
         schema: schema,
         stores: stores,
+        keys: keys,
       };
     } finally {
       db.close();
     }
   }
 
-  async function dumpStorage() {
-    function copyStorage(storage) {
-      var out = {};
+  async function reconcile(attempt) {
+    var names = new Set(attempt.damaged);
+    if (attempt.unreadable !== undefined) for (var item of attempt.databases) names.add(item.name);
+    for (var name of names) {
+      if (!journal.database(name)) continue;
+      var db = await openDb(name);
+      if (!db) continue;
       try {
-        for (var i = 0; i < storage.length; i += 1) {
-          var key = storage.key(i);
-          if (key && /^sleep-scoring/.test(key)) out[key] = storage.getItem(key);
-        }
-      } catch (err) {
-        out.__error = err instanceof Error ? err.message : String(err);
-      }
-      return out;
+        await verifyReceipt(db, attempt);
+      } finally { db.close(); }
     }
-    return {
-      localStorage: copyStorage(window.localStorage),
-      sessionStorage: copyStorage(window.sessionStorage),
-    };
+    if (!window.confirm("Unreadable recovery marker: " + journal.describe(attempt) + "\nClear the damaged records? All data will be kept.")) return false;
+    journal.reconcile(attempt);
+    log("Marker cleared. Scan again to inspect the databases.");
+    return true;
   }
 
-  async function scan() {
+  function requireCompleteRecovery() {
+    var attempt = journal.read();
+    if (attempt) throw new Error("Recovery pending: " + journal.describe(attempt));
+  }
+
+  function validateInventory(dump, requireWorkspace) {
+    if (!registries.includes(dump.name)) return;
+    if (!dump.stores.workspaces) throw new Error("Missing workspace registry in " + dump.name);
+    for (var workspace of dump.stores.workspaces) {
+      if (typeof workspace.dbName !== "string" || !journal.workspace.test(workspace.dbName)) {
+        throw new Error("Invalid workspace database name in " + dump.name + ": " + workspace.dbName);
+      }
+      requireWorkspace(workspace.dbName);
+    }
+  }
+
+  async function scan(exclusive) {
     exportButton.disabled = true;
     dumpCache = null;
     log("Scanning " + window.location.origin);
-    var candidates = await listCandidateDatabases();
-    log("Candidate databases: " + (candidates.map(function (d) { return d.name; }).join(", ") || "(none)"));
-
-    var databases = [];
-    for (var i = 0; i < candidates.length; i += 1) {
-      try {
-        var dump = await dumpDatabase(candidates[i]);
-        var counts = Object.keys(dump.stores).map(function (name) {
-          return name + "=" + dump.stores[name].length;
-        }).join(", ");
-        log(dump.name + " v" + dump.version + ": " + counts);
-        databases.push(dump);
-      } catch (err) {
-        log("Skipping " + candidates[i].name + ": " + (err instanceof Error ? err.message : String(err)));
+    var marker = journal.read();
+    if (exclusive && marker?.damaged) {
+      await reconcile(marker);
+      return;
+    }
+    requireCompleteRecovery();
+    var candidates = new Set(registries.concat("SleepScoringDB"));
+    var required = new Set();
+    if (indexedDB.databases) {
+      for (var info of await indexedDB.databases()) {
+        if (info.name && journal.database(info.name)) required.add(info.name);
       }
     }
+    for (var name of required) candidates.add(name);
+    var databases = [];
+    for (var candidate of candidates) {
+      requireCompleteRecovery();
+      var dump = await dumpDatabase(candidate);
+      if (!dump && !required.has(candidate)) continue;
+      if (!dump || !dump.schema.length) throw new Error("Incomplete inventory: " + candidate);
+      validateInventory(dump, function (name) { required.add(name); candidates.add(name); });
+      var counts = Object.keys(dump.stores).map(function (store) {
+        return store + "=" + dump.stores[store].length;
+      }).join(", ");
+      log(dump.name + " v" + dump.version + ": " + counts);
+      databases.push(dump);
+    }
 
+    requireCompleteRecovery();
     dumpCache = {
       kind: "sleep-scoring-indexeddb-recovery",
       formatVersion: 1,
       createdAt: new Date().toISOString(),
       origin: window.location.origin,
       databases: databases,
-      storage: await dumpStorage(),
+      storage: journal.dumpStorage(),
     };
     exportButton.disabled = databases.length === 0;
     log("Scan complete. Databases captured: " + databases.length);
@@ -275,7 +325,7 @@
   }
 
   function validateDatabaseDump(dbDump) {
-    if (!dbDump || typeof dbDump.name !== "string" || !/^SleepScoring/.test(dbDump.name)) {
+    if (!dbDump || typeof dbDump.name !== "string" || !journal.database(dbDump.name)) {
       throw new Error("Recovery only accepts SleepScoring database names.");
     }
     if (!Array.isArray(dbDump.schema) || !dbDump.stores || !Number.isSafeInteger(dbDump.version) || dbDump.version < 1) {
@@ -288,7 +338,8 @@
       }
       names.add(store.name);
     });
-    var decoded = {};
+    if (!names.size || Object.keys(dbDump.stores).length !== names.size) throw new Error("Incomplete recovery object store inventory.");
+    var decoded = Object.create(null);
     Object.keys(dbDump.stores).forEach(function (name) {
       if (!names.has(name) || !Array.isArray(dbDump.stores[name])) throw new Error("Invalid recovery object store rows.");
       decoded[name] = dbDump.stores[name].map(decodeValue);
@@ -296,110 +347,209 @@
     return decoded;
   }
 
-  async function writeRecoveryDatabase(name, dbDump, decoded) {
-    var db = await openDb(name, dbDump.version, function (upgradeDb) {
-      dbDump.schema.forEach(function (storeSchema) {
-        var store = upgradeDb.createObjectStore(storeSchema.name, {
-          keyPath: storeSchema.keyPath, autoIncrement: !!storeSchema.autoIncrement,
+  // Schema and rows commit together, exclusively on a 0 -> version upgrade.
+  function createDatabase(name, plan) {
+    return openDb(name, plan.version, function (db) {
+      plan.schema.forEach(function (schema) {
+        var store = db.createObjectStore(schema.name, { keyPath: schema.keyPath, autoIncrement: !!schema.autoIncrement });
+        schema.indexes.forEach(function (index) {
+          store.createIndex(index.name, index.keyPath, { unique: !!index.unique, multiEntry: !!index.multiEntry });
         });
-        storeSchema.indexes.forEach(function (indexSchema) {
-          store.createIndex(indexSchema.name, indexSchema.keyPath, { unique: !!indexSchema.unique, multiEntry: !!indexSchema.multiEntry });
+        plan.stores[schema.name].forEach(function (row, i) {
+          if (store.keyPath === null) store.add(row, plan.keys[schema.name][i]);
+          else store.add(row);
         });
       });
     });
-    try {
-      var storeNames = Object.keys(decoded);
-      if (storeNames.length === 0) return;
-      var tx = db.transaction(storeNames, "readwrite");
-      var done = txDone(tx);
-      try {
-        storeNames.forEach(function (name) { decoded[name].forEach(function (row) { tx.objectStore(name).put(row); }); });
-      } catch (err) {
-        tx.abort();
-        await done.catch(function () {});
-        throw err;
+  }
+
+  function prepareDatabase(dump) {
+    var decoded = validateDatabaseDump(dump);
+    var schema = dump.schema.slice();
+    var keys = Object.create(null);
+    schema.forEach(function (store) {
+      var rows = decoded[store.name];
+      if (store.keyPath === null) {
+        var list = dump.keys && dump.keys[store.name];
+        if (!Array.isArray(list) || list.length !== rows.length) throw new Error("Missing recovery keys.");
+        keys[store.name] = list.map(decodeValue);
+        return;
       }
-      await done;
-    } finally { db.close(); }
-  }
-
-  async function restoreDatabase(dbDump, decoded) {
-    decoded = decoded || validateDatabaseDump(dbDump);
-    var stagingName = "SleepScoringRecovery-" + crypto.randomUUID();
-    try {
-      await writeRecoveryDatabase(stagingName, dbDump, decoded);
-    } catch (err) {
-      await deleteDb(stagingName);
-      throw err;
-    }
-    // Keep the existing contents in a downloaded recovery JSON before replacement.
-    // A failed final copy leaves the validated staging database available to Scan.
-    try {
-      var existing = await dumpDatabase({ name: dbDump.name });
-      downloadDump({ kind: "sleep-scoring-indexeddb-recovery", formatVersion: 1, origin: window.location.origin,
-        databases: [existing], storage: await dumpStorage() });
-      await deleteDb(dbDump.name);
-      await writeRecoveryDatabase(dbDump.name, dbDump, decoded);
-    } catch (err) {
-      log("Replacement failed. The prior database was downloaded; the validated recovery copy remains available to Scan.");
-      throw err;
-    }
-    await deleteDb(stagingName);
-  }
-
-  async function importDump() {
-    if (!importPayload) return;
-    if (importPayload.kind !== "sleep-scoring-indexeddb-recovery") {
-      throw new Error("This is not an ActoGlance recovery JSON file.");
-    }
-    if (!Array.isArray(importPayload.databases)) throw new Error("Invalid recovery database list.");
-    var decodedDatabases = importPayload.databases.map(validateDatabaseDump);
-    var ok = window.confirm(
-      "This will delete and recreate matching SleepScoring IndexedDB databases in " +
-      window.location.origin +
-      ". Continue?"
-    );
-    if (!ok) return;
-
-    log("Importing recovery JSON from " + importPayload.origin + " into " + window.location.origin);
-    for (var i = 0; i < importPayload.databases.length; i += 1) {
-      var dbDump = importPayload.databases[i];
-      log("Restoring " + dbDump.name);
-      await restoreDatabase(dbDump, decodedDatabases[i]);
-    }
-
-    ["localStorage", "sessionStorage"].forEach(function (kind) {
-      var data = importPayload.storage && importPayload.storage[kind];
-      if (!data) return;
-      Object.keys(data).forEach(function (key) {
-        if (key !== "__error" && /^sleep-scoring/.test(key)) {
-          window[kind].setItem(key, data[key]);
+      for (var path of [].concat(store.keyPath)) {
+        for (var row of rows) {
+          var key = path === "" ? row : path.split(".").reduce(function (value, field) {
+            return value != null && Object.hasOwn(value, field) ? value[field] : undefined;
+          }, row);
+          if (key === undefined) throw new Error("Missing inline recovery key in " + store.name);
         }
-      });
+      }
     });
+    var receiptStore = decoded.projectMeta ? receiptStores[0] : receiptStores[1];
+    if (!decoded[receiptStore]) {
+      schema.push({ name: receiptStore, keyPath: "key", indexes: [] });
+      decoded[receiptStore] = [];
+    }
+    var meta = schema.find(function (store) { return store.name === receiptStore; });
+    if (meta.keyPath !== "key") throw new Error("Invalid recovery receipt store.");
+    return { name: dump.name, version: dump.version, schema: schema, keys: keys, stores: decoded, receiptStore: receiptStore };
+  }
 
+  async function verifyReceipt(db, attempt) {
+    var stores = receiptStores.filter(name => db.objectStoreNames.contains(name));
+    if (!attempt || !stores.length) throw existingDatabase(db.name);
+    var range = IDBKeyRange.bound(journal.prefix, journal.prefix + "\uffff");
+    var other = false;
+    for (var store of stores) {
+      var rows = await request(db.transaction(store).objectStore(store).getAll(range));
+      for (var row of rows) {
+        var verified = row.value?.database === db.name && row.value.digest
+          && journal.valid({ id: row.key, digest: row.value.digest, databases: [{ name: db.name, receiptStore: store }], storage: [] });
+        if (row.key === attempt.id) {
+          if (!verified || row.value.digest !== attempt.digest) {
+            throw new Error("Cannot verify the source for " + journal.describe(attempt) + ": " + db.name);
+          }
+          return;
+        }
+        if (verified) other = true;
+      }
+    }
+    if (!other) throw new Error("Missing recovery receipt: " + db.name);
+    if (!attempt.damaged) throw existingDatabase(db.name);
+  }
+
+  async function completed(plan, attempt, held) {
+    var db = held?.get(plan.name) ?? await openDb(plan.name);
+    if (!db) return false;
+    try {
+      await verifyReceipt(db, attempt);
+      if (db.version !== plan.version || plan.schema.some(item => !db.objectStoreNames.contains(item.name))) {
+        throw new Error("Incomplete recovery database: " + plan.name);
+      }
+      if (held) {
+        held.set(plan.name, db);
+        db.onversionchange = function () { held.disputed = plan.name; db.close(); };
+      }
+      return true;
+    } finally { if (!held?.has(plan.name)) db.close(); }
+  }
+
+  async function classify(plans, attempt) {
+    var remaining = [];
+    var conflicts = [];
+    var failure;
+    for (var plan of plans) {
+      try {
+        if (!await completed(plan, attempt)) remaining.push(plan);
+      } catch (error) {
+        if (error.name === "ExistingDatabase") conflicts.push(plan.name);
+        if (!failure || failure.name === "ExistingDatabase") failure = error;
+      }
+    }
+    if (attempt && conflicts.length) journal.release(attempt, conflicts);
+    if (failure) throw failure;
+    return remaining;
+  }
+
+  async function importDatabases(payload, digest) {
+    if (payload.kind !== "sleep-scoring-indexeddb-recovery") throw new Error("This is not an ActoGlance recovery JSON file.");
+    if (!Array.isArray(payload.databases) || !payload.databases.length) throw new Error("Invalid recovery database list.");
+    var plans = payload.databases.map(prepareDatabase);
+    var names = new Set(plans.map(plan => plan.name));
+    for (var planned of plans) validateInventory(planned, function (name) {
+      if (!names.has(name)) throw new Error("Incomplete inventory: " + name);
+    });
+    if (names.size !== plans.length) throw new Error("Duplicate recovery database.");
+    var attempt = journal.read();
+    if (attempt?.damaged) {
+      if (!await reconcile(attempt)) return;
+      attempt = journal.read();
+    }
+    if (attempt) {
+      if ((attempt.digest ? digest !== attempt.digest : attempt.databases.length !== plans.length)
+        || !attempt.databases.every(item => plans.some(plan => item.name === plan.name && item.receiptStore === plan.receiptStore))) {
+        throw new Error("Choose the original recovery JSON to resume: " + journal.describe(attempt));
+      }
+      plans = plans.filter(plan => attempt.databases.some(item => item.name === plan.name));
+      if (!window.confirm("Resume the interrupted recovery? Completed databases and existing storage values will be kept.")) return;
+    }
+    plans.sort((a, b) => Number(registries.includes(a.name)) - Number(registries.includes(b.name)));
+    var remaining = await classify(plans, attempt);
+    for (var plan of remaining) {
+      var stage = "RecoveryStage-" + crypto.randomUUID();
+      (await createDatabase(stage, plan)).close();
+      await deleteDb(stage);
+    }
+    if (!attempt) {
+      if (!window.confirm("Create new databases in " + window.location.origin + "? Existing databases cannot be replaced.")) return;
+    }
+    attempt = journal.reserve(plans.map(({ name, receiptStore }) => ({ name, receiptStore })), digest, attempt);
+    remaining = await classify(plans, attempt);
+    log("Importing recovery JSON from " + payload.origin + " into " + window.location.origin);
+    var held = new Map();
+    try {
+      // Verify and pin workspaces before creating any registry. The registry is not
+      // visible to the app until every database has passed the same check.
+      for (var registry of [false, true]) {
+        var group = plans.filter(plan => registries.includes(plan.name) === registry);
+        for (var target of group) {
+          if (!remaining.includes(target)) continue;
+          log("Restoring " + target.name);
+          target.stores[target.receiptStore].push({ key: attempt.id, value: {
+            origin: payload.origin, database: target.name, digest, restoredAt: new Date().toISOString(), sourceVersion: target.version,
+          } });
+          try {
+            (await createDatabase(target.name, target)).close();
+          } catch (error) {
+            if (error.name === "ExistingDatabase") await classify(plans, attempt);
+            throw error;
+          }
+        }
+        for (var verify of registry ? plans : group) {
+          if (!await completed(verify, attempt, held)) throw new Error("Missing recovery database: " + verify.name);
+        }
+      }
+      if (held.disputed) throw new Error("Database changed during recovery: " + held.disputed);
+      journal.restoreStorage(payload.storage);
+      journal.finish(attempt);
+    } finally { for (var connection of held.values()) connection.close(); }
     log("Import complete. Reload the app page for this origin.");
   }
 
+  async function importDump() {
+    if (importing || !importPayload) return;
+    var { payload, digest } = importPayload;
+    importing = importButton.disabled = importFile.disabled = scanButton.disabled = true;
+    try { await journal.run(function () { return importDatabases(payload, digest); }); }
+    finally { importing = importButton.disabled = importFile.disabled = scanButton.disabled = false; }
+  }
+
   scanButton.addEventListener("click", function () {
-    scan().catch(function (err) { log("Scan failed: " + (err instanceof Error ? err.message : String(err))); });
+    // Read-only export must still work where restore cannot take the lock.
+    var result = navigator.locks?.request ? journal.run(() => scan(true)) : scan(false);
+    result.catch(function (err) { log("Scan failed: " + (err instanceof Error ? err.message : String(err))); });
   });
   exportButton.addEventListener("click", function () {
     try {
+      requireCompleteRecovery();
       downloadDump();
     } catch (err) {
       log("Export failed: " + (err instanceof Error ? err.message : String(err)));
     }
   });
   importFile.addEventListener("change", function () {
+    if (importing) return;
+    var picked = ++selection;
     importPayload = null;
     importButton.disabled = true;
     var file = importFile.files && importFile.files[0];
     if (!file) return;
-    file.text().then(function (text) {
-      importPayload = JSON.parse(text);
+    file.arrayBuffer().then(async function (bytes) {
+      var digest = arrayBufferToBase64(await crypto.subtle.digest("SHA-256", bytes));
+      var text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (picked !== selection || importing) return;
+      importPayload = { payload: JSON.parse(text), digest };
       importButton.disabled = false;
-      log("Loaded recovery JSON from " + (importPayload.origin || "unknown origin"));
+      log("Loaded recovery JSON from " + (importPayload.payload.origin || "unknown origin"));
     }).catch(function (err) {
       log("Failed to read recovery JSON: " + (err instanceof Error ? err.message : String(err)));
     });

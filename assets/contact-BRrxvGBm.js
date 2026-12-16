@@ -1,0 +1,1 @@
+import{n as t,t as o}from"./contact-B0bif22a.js";export{t as ContactPage};

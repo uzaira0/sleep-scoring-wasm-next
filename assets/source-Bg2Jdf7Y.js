@@ -1,0 +1,1 @@
+import{b as r}from"./per-source-defaults-DEJ72E67.js";function t(t){return!r(t)}export{t};

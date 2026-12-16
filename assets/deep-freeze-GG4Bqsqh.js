@@ -1,0 +1,1 @@
+function e(t){if(null!==t&&"object"==typeof t&&!Object.isFrozen(t)){Object.freeze(t);for(const o of Object.values(t))e(o)}return t}export{e as t};

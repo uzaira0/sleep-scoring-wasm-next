@@ -1,0 +1,1 @@
+import{r}from"./rolldown-runtime-CxhCXM28.js";import{Sn as s,Tn as t}from"./vendor-BCefJVLM.js";import{t as a}from"./utils-DvZlQlK3.js";t();var o=s();function e({as:r,className:s,...t}){return(0,o.jsx)(r??"span",{className:a("text-2xs font-bold uppercase tracking-[.06em] text-muted-foreground whitespace-nowrap",s),...t})}export{e as t};

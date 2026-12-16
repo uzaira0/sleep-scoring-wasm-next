@@ -1,0 +1,1 @@
+var r;function n(n){r=n}function t(){if(!r)throw new Error("Only the page can start an export worker.");return r()}export{n,t};

@@ -1,0 +1,1 @@
+var e="sleep-scoring:import-in-progress";function r(r){return r?`${e}:${r.name}`:e}function t(r=e,t){try{void 0!==t&&localStorage.getItem(r)!==t||localStorage.removeItem(r)}catch{}}export{t as n,r,e as t};

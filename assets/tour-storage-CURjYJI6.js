@@ -1,0 +1,1 @@
+import{n as t}from"./write-storage-CrEpWZ3q.js";var r="sleep-scoring-tour-seen-v1",o=!1;function e(){if(o)return!0;try{return"1"===localStorage.getItem(r)}catch{return!1}}function a(){o=!0;try{t(localStorage,r,"1")}catch{}}function c(t=[r]){o=!1;for(const r of t)try{localStorage.removeItem(r)}catch{}}export{c as i,e as n,a as r,r as t};

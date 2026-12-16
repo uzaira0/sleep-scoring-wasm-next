@@ -1,0 +1,1 @@
+import{a as s,c as a,i as r,n as o,o as e,r as t,s as c,t as i}from"./ggir-corrected-values-bBzVzflv.js";export{a as warmGgirCorrectedValues};

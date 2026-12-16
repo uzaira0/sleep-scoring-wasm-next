@@ -1,0 +1,1 @@
+import{a as t}from"./generated-constants-CQIVwG40.js";import{l as n}from"./day-algorithm-output-sQe_TI-v.js";var r=t.PRESCHOOL_FREE_LIVING_RF_3_5;function a(t){return null!==l(t)}function l(t){if(!n(t,r))return null;const a=t.algorithmResults[r];if(!a)return null;const l=new Uint8Array(a);return l.length>0?l:null}export{a as n,l as r,r as t};

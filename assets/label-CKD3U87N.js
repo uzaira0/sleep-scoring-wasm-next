@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-CxhCXM28.js";import{Sn as a,Tn as r}from"./vendor-BCefJVLM.js";import{t as s}from"./utils-DvZlQlK3.js";var o=e(r(),1),l=a(),m=o.forwardRef(({className:e,...a},r)=>(0,l.jsx)("label",{ref:r,className:s("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",e),...a}));m.displayName="Label";export{m as t};

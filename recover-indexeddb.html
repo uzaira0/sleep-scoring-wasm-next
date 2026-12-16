@@ -109,8 +109,8 @@
       <section class="panel">
         <h2>Restore recovery JSON into this origin</h2>
         <p class="muted">
-          Import deletes and recreates only matching databases in this origin before
-          restoring the backup. It does not touch the other protocol origin.
+          Import creates only absent databases. If interrupted, choose the same JSON to resume.
+          Completed databases and existing storage values stay in place. Web Locks are required.
         </p>
         <label>
           Recovery JSON
@@ -126,6 +126,7 @@
         <pre id="log"></pre>
       </section>
     </main>
+    <script src="./raw-recovery-state.js"></script>
     <script src="./recover-indexeddb.js"></script>
   </body>
 </html>
